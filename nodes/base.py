@@ -12,8 +12,13 @@ class BaseNode(ABC):
     - type: unique identifier for the node type
     - schema(): returns the field schema with dependencies
     - get_dependent_options(): computes dependent field values
+    
+    Optional properties:
+    - display_name: user-friendly name for display in frontend (defaults to None, falls back to class name)
+    - icon: icon file path/URL for this node (defaults to None)
     """
     type: str = ""
+    display_name: Optional[str] = None  # Optional user-friendly display name for frontend
     icon: Optional[str] = None  # Optional icon file path/URL for this node
 
     @abstractmethod

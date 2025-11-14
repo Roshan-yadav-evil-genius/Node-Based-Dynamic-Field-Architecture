@@ -10,6 +10,7 @@ class GoogleDriveDownloadNode(BaseNode):
     Node for downloading files from Google Drive.
     """
     type = "google_drive_download"
+    display_name = "Download from Google Drive"
 
     def schema(self) -> Dict[str, Any]:
         return {

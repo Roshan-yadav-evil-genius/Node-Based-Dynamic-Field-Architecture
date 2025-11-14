@@ -12,6 +12,7 @@ class BankNode(BaseNode):
     BankInfo depends on AccountNumber, IFSC, and Expiry.
     """
     type = "bankVerification"
+    display_name = "Bank Verification"
 
     def schema(self) -> Dict[str, Any]:
         return {

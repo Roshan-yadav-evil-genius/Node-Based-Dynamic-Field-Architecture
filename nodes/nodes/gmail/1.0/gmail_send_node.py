@@ -10,6 +10,7 @@ class GmailSendNodeV1(BaseNode):
     Node for sending emails via Gmail API (Version 1.0).
     """
     type = "gmail_send_v1"
+    display_name = "Send Email (Gmail)"
 
     def schema(self) -> Dict[str, Any]:
         return {

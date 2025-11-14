@@ -43,11 +43,17 @@ class NodeRegistry:
         """
         List all registered node types.
         Returns a list of dicts with 'type' and 'name' keys.
+        Uses display_name if defined, otherwise falls back to class name.
         """
-        return [
-            {"type": node_type, "name": node_class.__name__}
-            for node_type, node_class in self._nodes.items()
-        ]
+        result = []
+        for node_type, node_class in self._nodes.items():
+            # Use display_name if defined, otherwise fall back to class name
+            if hasattr(node_class, 'display_name') and node_class.display_name:
+                name = node_class.display_name
+            else:
+                name = node_class.__name__
+            result.append({"type": node_type, "name": name})
+        return result
 
     def is_registered(self, node_type: str) -> bool:
         """Check if a node type is registered."""

@@ -10,6 +10,7 @@ class GmailListenerNodeV1(BaseNode):
     Node for listening to incoming Gmail messages (Version 1.0).
     """
     type = "gmail_listener_v1"
+    display_name = "Listen for Emails (Gmail)"
 
     def schema(self) -> Dict[str, Any]:
         return {

@@ -10,6 +10,7 @@ class GoogleSheetCreateNode(BaseNode):
     Node for creating new Google Sheets.
     """
     type = "google_sheet_create"
+    display_name = "Create Google Sheet"
 
     def schema(self) -> Dict[str, Any]:
         return {

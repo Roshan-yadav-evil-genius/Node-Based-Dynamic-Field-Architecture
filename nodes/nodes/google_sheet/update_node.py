@@ -10,6 +10,7 @@ class GoogleSheetUpdateNode(BaseNode):
     Node for updating cells or rows in Google Sheets.
     """
     type = "google_sheet_update"
+    display_name = "Update Google Sheet"
 
     def schema(self) -> Dict[str, Any]:
         return {

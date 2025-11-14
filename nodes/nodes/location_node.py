@@ -12,6 +12,7 @@ class LocationNode(BaseNode):
     State depends on country selection.
     """
     type = "location"
+    display_name = "Location"
 
     # Mock data for demonstration
     COUNTRY_STATES = {
