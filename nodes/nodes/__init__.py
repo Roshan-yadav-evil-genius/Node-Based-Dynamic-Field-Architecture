@@ -18,6 +18,12 @@ try:
 except ImportError:
     pass  # Google Drive nodes may not exist yet
 
+# Import Gmail nodes (they register themselves)
+try:
+    from . import gmail  # noqa
+except ImportError:
+    pass  # Gmail nodes may not exist yet
+
 # Register all nodes
 node_registry.register(LocationNode)
 node_registry.register(BankNode)
