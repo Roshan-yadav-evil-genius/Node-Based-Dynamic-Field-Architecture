@@ -2,7 +2,7 @@
  * NodeList - Main component showing list of node instances
  * Supports Add, Edit, Delete operations
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { NodeInstance } from '../types/node';
 import { nodeApi } from '../services/api';
 import { NodeTypeSelector } from './NodeTypeSelector';
@@ -18,6 +18,7 @@ export function NodeList() {
   const [selectedNodeType, setSelectedNodeType] = useState<string>('');
   const [editingNode, setEditingNode] = useState<NodeInstance | null>(null);
   const [selectedNodeForVersion, setSelectedNodeForVersion] = useState<number | null>(null);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadNodes();
@@ -80,14 +81,34 @@ export function NodeList() {
   };
 
   // Group nodes by folder
-  const groupedNodes = nodes.reduce((acc, node) => {
-    const folder = node.folder || 'Uncategorized';
-    if (!acc[folder]) {
-      acc[folder] = [];
+  const groupedNodes = useMemo(() => {
+    return nodes.reduce((acc, node) => {
+      const folder = node.folder || 'Uncategorized';
+      if (!acc[folder]) {
+        acc[folder] = [];
+      }
+      acc[folder].push(node);
+      return acc;
+    }, {} as Record<string, NodeInstance[]>);
+  }, [nodes]);
+
+  // Expand all folders by default
+  useEffect(() => {
+    const folderNames = Object.keys(groupedNodes);
+    if (folderNames.length > 0 && expandedFolders.size === 0) {
+      setExpandedFolders(new Set(folderNames));
     }
-    acc[folder].push(node);
-    return acc;
-  }, {} as Record<string, NodeInstance[]>);
+  }, [groupedNodes, expandedFolders]);
+
+  const toggleFolder = (folderName: string) => {
+    const newExpanded = new Set(expandedFolders);
+    if (newExpanded.has(folderName)) {
+      newExpanded.delete(folderName);
+    } else {
+      newExpanded.add(folderName);
+    }
+    setExpandedFolders(newExpanded);
+  };
 
   return (
     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
@@ -142,123 +163,212 @@ export function NodeList() {
           <div style={{ fontSize: '14px' }}>Click "Add Node" to create your first node</div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {Object.entries(groupedNodes).map(([folderName, folderNodes]) => (
-            <div key={folderName}>
-              <div
-                style={{
-                  marginBottom: '12px',
-                  padding: '12px 16px',
-                  backgroundColor: '#e7f3ff',
-                  borderRadius: '8px',
-                  border: '1px solid #b3d9ff',
-                }}
-              >
-                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
-                  {folderName}
-                  {folderNodes[0]?.version && (
-                    <span style={{ fontSize: '14px', fontWeight: '400', color: '#666', marginLeft: '8px' }}>
-                      (Version {folderNodes[0].version})
-                    </span>
-                  )}
-                </h2>
-                <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
-                  {folderNodes.length} node{folderNodes.length !== 1 ? 's' : ''}
-                </div>
-              </div>
-              <div style={{ display: 'grid', gap: '16px' }}>
-                {folderNodes.map((node) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {Object.entries(groupedNodes)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([folderName, folderNodes]) => {
+              const isExpanded = expandedFolders.has(folderName);
+              // Get unique versions in this folder
+              const versions = Array.from(new Set(folderNodes.map(n => n.version).filter(Boolean)));
+              const folderVersion = folderNodes[0]?.version || '0.1';
+
+              return (
+                <div
+                  key={folderName}
+                  style={{
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    backgroundColor: 'white',
+                    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)',
+                  }}
+                >
+                  {/* Folder Header - Collapsible */}
                   <div
-                    key={node.id}
+                    onClick={() => toggleFolder(folderName)}
                     style={{
-                      border: '1px solid #ddd',
-                      borderRadius: '8px',
-                      padding: '20px',
-                      backgroundColor: 'white',
-                      boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)',
+                      padding: '16px 20px',
+                      backgroundColor: '#e7f3ff',
+                      borderBottom: isExpanded ? '2px solid #b3d9ff' : 'none',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      transition: 'background-color 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#d4e9ff';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#e7f3ff';
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div style={{ flex: 1 }}>
-                        <h3 style={{ margin: '0 0 8px 0', fontSize: '18px' }}>{node.name}</h3>
-                        <div style={{ fontSize: '14px', color: '#666', marginBottom: '12px' }}>
-                          Type: <strong>{node.node_type}</strong>
-                          {node.version && (
-                            <span style={{ marginLeft: '12px', color: '#999' }}>
-                              • Version: {node.version}
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#999' }}>
-                          Created: {new Date(node.created_at).toLocaleString()}
-                        </div>
-                        {Object.keys(node.data).filter(k => k !== 'version_history').length > 0 && (
-                          <div style={{ marginTop: '12px', padding: '12px', backgroundColor: '#f9f9f9', borderRadius: '4px' }}>
-                            <div style={{ fontSize: '12px', fontWeight: '500', marginBottom: '8px', color: '#666' }}>
-                              Data:
-                            </div>
-                            <pre style={{ margin: 0, fontSize: '12px', whiteSpace: 'pre-wrap' }}>
-                              {JSON.stringify(
-                                Object.fromEntries(
-                                  Object.entries(node.data).filter(([k]) => k !== 'version_history')
-                                ),
-                                null,
-                                2
-                              )}
-                            </pre>
-                          </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
+                        <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '600', color: '#0056b3' }}>
+                          📁 {folderName}
+                        </h2>
+                        {folderVersion && (
+                          <span
+                            style={{
+                              padding: '4px 12px',
+                              backgroundColor: '#0056b3',
+                              color: 'white',
+                              borderRadius: '12px',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                            }}
+                          >
+                            v{folderVersion}
+                          </span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', gap: '8px', marginLeft: '16px', flexDirection: 'column' }}>
-                        <button
-                          onClick={() => handleEdit(node)}
-                          style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#28a745',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleShowVersions(node.id)}
-                          style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#17a2b8',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Versions
-                        </button>
-                        <button
-                          onClick={() => handleDelete(node.id)}
-                          style={{
-                            padding: '8px 16px',
-                            backgroundColor: '#dc3545',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Delete
-                        </button>
+                      <div style={{ fontSize: '13px', color: '#666', display: 'flex', gap: '16px', alignItems: 'center' }}>
+                        <span>
+                          {folderNodes.length} node{folderNodes.length !== 1 ? 's' : ''}
+                        </span>
+                        {versions.length > 0 && (
+                          <span>
+                            Versions: {versions.join(', ')}
+                          </span>
+                        )}
                       </div>
                     </div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        color: '#0056b3',
+                        fontWeight: 'bold',
+                        transition: 'transform 0.2s',
+                        transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                      }}
+                    >
+                      ▶
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          ))}
+
+                  {/* Folder Content - Nodes */}
+                  {isExpanded && (
+                    <div style={{ padding: '20px' }}>
+                      <div style={{ display: 'grid', gap: '16px' }}>
+                        {folderNodes.map((node) => (
+                          <div
+                            key={node.id}
+                            style={{
+                              border: '1px solid #e0e0e0',
+                              borderRadius: '8px',
+                              padding: '18px',
+                              backgroundColor: '#fafafa',
+                              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                              transition: 'box-shadow 0.2s',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.15)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.1)';
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
+                                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
+                                    {node.name}
+                                  </h3>
+                                  {node.version && (
+                                    <span
+                                      style={{
+                                        padding: '3px 10px',
+                                        backgroundColor: '#17a2b8',
+                                        color: 'white',
+                                        borderRadius: '10px',
+                                        fontSize: '11px',
+                                        fontWeight: '600',
+                                      }}
+                                    >
+                                      v{node.version}
+                                    </span>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: '14px', color: '#666', marginBottom: '8px' }}>
+                                  <strong>Type:</strong> {node.node_type}
+                                </div>
+                                <div style={{ fontSize: '12px', color: '#999', marginBottom: '12px' }}>
+                                  Created: {new Date(node.created_at).toLocaleString()}
+                                </div>
+                                {Object.keys(node.data).filter(k => k !== 'version_history').length > 0 && (
+                                  <div style={{ marginTop: '12px', padding: '12px', backgroundColor: '#f0f0f0', borderRadius: '4px' }}>
+                                    <div style={{ fontSize: '12px', fontWeight: '500', marginBottom: '8px', color: '#666' }}>
+                                      Data:
+                                    </div>
+                                    <pre style={{ margin: 0, fontSize: '12px', whiteSpace: 'pre-wrap', maxHeight: '150px', overflow: 'auto' }}>
+                                      {JSON.stringify(
+                                        Object.fromEntries(
+                                          Object.entries(node.data).filter(([k]) => k !== 'version_history')
+                                        ),
+                                        null,
+                                        2
+                                      )}
+                                    </pre>
+                                  </div>
+                                )}
+                              </div>
+                              <div style={{ display: 'flex', gap: '8px', marginLeft: '16px', flexDirection: 'column' }}>
+                                <button
+                                  onClick={() => handleEdit(node)}
+                                  style={{
+                                    padding: '8px 16px',
+                                    backgroundColor: '#28a745',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => handleShowVersions(node.id)}
+                                  style={{
+                                    padding: '8px 16px',
+                                    backgroundColor: '#17a2b8',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                  }}
+                                >
+                                  Versions
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(node.id)}
+                                  style={{
+                                    padding: '8px 16px',
+                                    backgroundColor: '#dc3545',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
       )}
 

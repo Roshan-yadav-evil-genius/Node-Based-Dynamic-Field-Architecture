@@ -133,7 +133,8 @@ class NodeDirectoryManager:
     
     def _discover_nodes_in_path(self, path: Path, folder_name: str, version: str) -> Dict[str, str]:
         """
-        Discover node classes in a given path by importing modules and inspecting classes.
+        Discover node classes in a given path.
+        Uses both file scanning and registry matching.
         
         Args:
             path: Path to scan for node files
@@ -149,7 +150,7 @@ class NodeDirectoryManager:
             # Get the nodes directory path (parent of nodes_base_path)
             nodes_dir = self.nodes_base_path.parent
             
-            # Scan Python files in the path
+            # First, try to discover by importing modules from the folder path
             for py_file in path.glob('*.py'):
                 if py_file.name.startswith('_'):
                     continue
@@ -181,14 +182,27 @@ class NodeDirectoryManager:
                                 hasattr(obj, 'type') and 
                                 obj.type):
                                 nodes[obj.type] = version
-                    except (ImportError, AttributeError, TypeError, ValueError):
+                    except (ImportError, AttributeError, TypeError, ValueError) as e:
                         # Skip modules that can't be imported or don't have valid nodes
                         continue
                 except ValueError:
                     # Path not relative to nodes_dir, skip
                     continue
+            
+            # Also match registered nodes by type prefix as fallback (e.g., "google_sheet_create" -> "google_sheet" folder)
+            # This helps catch nodes that might not have been imported yet
+            registered_types = node_registry.list_types()
+            for node_type_info in registered_types:
+                node_type = node_type_info.get('type', '')
+                # Check if node type starts with folder name (e.g., "google_sheet_create" -> "google_sheet")
+                # OR if it's a gmail node in google_sheet folder (special case)
+                if (node_type.startswith(folder_name + '_') or 
+                    node_type == folder_name or
+                    (folder_name == 'google_sheet' and node_type.startswith('gmail_'))):
+                    if node_type not in nodes:  # Don't overwrite if already found
+                        nodes[node_type] = version
         
-        except Exception:
+        except Exception as e:
             # If anything fails, return empty dict
             pass
         
