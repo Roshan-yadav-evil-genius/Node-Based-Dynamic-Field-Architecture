@@ -11,6 +11,7 @@ class GoogleDriveShareNode(BaseNode):
     """
     identifier = "google_drive_share"
     display_name = "Share Google Drive File"
+    description = "Shares a Google Drive file or folder with specified users, setting permission levels and optional notifications."
 
     def schema(self) -> Dict[str, Any]:
         return {

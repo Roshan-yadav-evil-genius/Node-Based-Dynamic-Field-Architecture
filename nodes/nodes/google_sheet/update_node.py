@@ -11,6 +11,7 @@ class GoogleSheetUpdateNode(BaseNode):
     """
     identifier = "google_sheet_update"
     display_name = "Update Google Sheet"
+    description = "Updates cells or ranges in an existing Google Sheet with new values."
 
     def schema(self) -> Dict[str, Any]:
         return {

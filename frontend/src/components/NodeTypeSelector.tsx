@@ -452,17 +452,42 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
                                     />
                                   )}
                                   <div style={{ flex: 1 }}>
-                                    <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>
-                                      {node.displayName}
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                      <div style={{ fontWeight: '600', fontSize: '15px' }}>
+                                        {node.displayName}
+                                      </div>
+                                      {node.description && (
+                                        <div
+                                          style={{
+                                            position: 'relative',
+                                            display: 'inline-block',
+                                            cursor: 'help',
+                                          }}
+                                          title={node.description}
+                                        >
+                                          <span
+                                            style={{
+                                              display: 'inline-block',
+                                              width: '16px',
+                                              height: '16px',
+                                              borderRadius: '50%',
+                                              backgroundColor: '#007bff',
+                                              color: 'white',
+                                              fontSize: '11px',
+                                              fontWeight: 'bold',
+                                              textAlign: 'center',
+                                              lineHeight: '16px',
+                                              userSelect: 'none',
+                                            }}
+                                          >
+                                            i
+                                          </span>
+                                        </div>
+                                      )}
                                     </div>
                                     <div style={{ fontSize: '11px', color: '#888', marginBottom: '4px' }}>
                                       identifier: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px', fontSize: '10px' }}>{selectedNodeType}</code>
                                     </div>
-                                    {node.description && (
-                                      <div style={{ fontSize: '12px', color: '#666', fontStyle: 'italic', marginTop: '4px' }}>
-                                        {node.description}
-                                      </div>
-                                    )}
                                   </div>
                                 </button>
                               </div>

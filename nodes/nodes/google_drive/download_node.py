@@ -11,6 +11,7 @@ class GoogleDriveDownloadNode(BaseNode):
     """
     identifier = "google_drive_download"
     display_name = "Download from Google Drive"
+    description = "Downloads a file from Google Drive to a local path with optional format conversion."
 
     def schema(self) -> Dict[str, Any]:
         return {

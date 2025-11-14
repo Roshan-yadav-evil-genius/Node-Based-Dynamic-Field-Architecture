@@ -13,6 +13,7 @@ class BankNode(BaseNode):
     """
     identifier = "bankVerification"
     display_name = "Bank Verification"
+    description = "Verifies bank account information using account number, IFSC code, and expiry date with multi-field dependency."
 
     def schema(self) -> Dict[str, Any]:
         return {

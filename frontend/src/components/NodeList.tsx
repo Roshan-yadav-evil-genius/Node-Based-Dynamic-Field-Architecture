@@ -320,9 +320,39 @@ export function NodeList() {
                                       }}
                                     />
                                   )}
-                                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
-                                    {node.name}
-                                  </h3>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
+                                    <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
+                                      {node.name}
+                                    </h3>
+                                    {nodeDescriptions[node.node_type] && (
+                                      <div
+                                        style={{
+                                          position: 'relative',
+                                          display: 'inline-block',
+                                          cursor: 'help',
+                                        }}
+                                        title={nodeDescriptions[node.node_type]}
+                                      >
+                                        <span
+                                          style={{
+                                            display: 'inline-block',
+                                            width: '18px',
+                                            height: '18px',
+                                            borderRadius: '50%',
+                                            backgroundColor: '#007bff',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            fontWeight: 'bold',
+                                            textAlign: 'center',
+                                            lineHeight: '18px',
+                                            userSelect: 'none',
+                                          }}
+                                        >
+                                          i
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
                                   {node.version && (
                                     <span
                                       style={{
@@ -338,14 +368,9 @@ export function NodeList() {
                                     </span>
                                   )}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#888', marginBottom: '4px' }}>
+                                <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>
                                   <strong>identifier:</strong> <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px', fontSize: '11px' }}>{node.node_type}</code>
                                 </div>
-                                {nodeDescriptions[node.node_type] && (
-                                  <div style={{ fontSize: '12px', color: '#666', fontStyle: 'italic', marginBottom: '8px' }}>
-                                    {nodeDescriptions[node.node_type]}
-                                  </div>
-                                )}
                                 <div style={{ fontSize: '12px', color: '#999', marginBottom: '12px' }}>
                                   Created: {new Date(node.created_at).toLocaleString()}
                                 </div>

@@ -11,6 +11,7 @@ class GmailListenerNode(BaseNode):
     """
     identifier = "gmail_listener"
     display_name = "Listen for Emails (Gmail)"
+    description = "Monitors Gmail inbox for incoming emails matching search criteria and triggers callbacks."
 
     def schema(self) -> Dict[str, Any]:
         return {

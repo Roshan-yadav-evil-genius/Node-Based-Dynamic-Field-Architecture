@@ -11,6 +11,7 @@ class GoogleDriveUploadNode(BaseNode):
     """
     identifier = "google_drive_upload"
     display_name = "Upload to Google Drive"
+    description = "Uploads a local file to Google Drive with optional folder placement and custom naming."
     icon = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5Wq8D9oJyZtbQzBPkm5e6YegJvzsL7HgJ8w&s"
 
     def schema(self) -> Dict[str, Any]:

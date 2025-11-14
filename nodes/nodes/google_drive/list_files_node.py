@@ -11,6 +11,7 @@ class GoogleDriveListFilesNode(BaseNode):
     """
     identifier = "google_drive_list_files"
     display_name = "List Files in Google Drive"
+    description = "Lists files and folders in Google Drive with optional filtering by folder or search query."
 
     def schema(self) -> Dict[str, Any]:
         return {

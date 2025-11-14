@@ -11,6 +11,7 @@ class GoogleDriveDeleteNode(BaseNode):
     """
     identifier = "google_drive_delete"
     display_name = "Delete from Google Drive"
+    description = "Deletes a file from Google Drive, with options to move to trash or permanently delete."
 
     def schema(self) -> Dict[str, Any]:
         return {

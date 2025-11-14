@@ -13,6 +13,7 @@ class LocationNode(BaseNode):
     """
     identifier = "location"
     display_name = "Location"
+    description = "Selects location with country and state fields, where state options depend on the selected country."
 
     # Mock data for demonstration
     COUNTRY_STATES = {

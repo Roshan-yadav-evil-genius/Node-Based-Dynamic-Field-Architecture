@@ -11,6 +11,7 @@ class GoogleSheetDeleteNode(BaseNode):
     """
     identifier = "google_sheet_delete"
     display_name = "Delete from Google Sheet"
+    description = "Deletes specific rows or entire sheets from a Google Sheet based on the specified criteria."
 
     def schema(self) -> Dict[str, Any]:
         return {

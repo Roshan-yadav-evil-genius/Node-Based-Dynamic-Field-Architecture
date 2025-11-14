@@ -11,6 +11,7 @@ class GoogleSheetCreateNode(BaseNode):
     """
     identifier = "google_sheet_create"
     display_name = "Create Google Sheet"
+    description = "Creates a new Google Sheet with optional column headers and folder placement."
 
     def schema(self) -> Dict[str, Any]:
         return {

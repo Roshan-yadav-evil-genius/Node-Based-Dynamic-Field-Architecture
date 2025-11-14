@@ -11,6 +11,7 @@ class GmailSendNodeV1(BaseNode):
     """
     identifier = "gmail_send_v1"
     display_name = "Send Email (Gmail)"
+    description = "Sends emails via Gmail API (Version 1.0) with basic features including recipients and CC."
 
     def schema(self) -> Dict[str, Any]:
         return {
