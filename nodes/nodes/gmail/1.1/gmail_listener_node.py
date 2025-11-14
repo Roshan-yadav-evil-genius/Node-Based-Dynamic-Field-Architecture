@@ -9,7 +9,7 @@ class GmailListenerNodeV11(BaseNode):
     """
     Node for listening to incoming Gmail messages (Version 1.1 - Enhanced with filters).
     """
-    type = "gmail_listener_v1_1"
+    identifier = "gmail_listener_v1_1"
     display_name = "Listen for Emails (Gmail)"
 
     def schema(self) -> Dict[str, Any]:

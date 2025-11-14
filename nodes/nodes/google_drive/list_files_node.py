@@ -9,7 +9,7 @@ class GoogleDriveListFilesNode(BaseNode):
     """
     Node for listing files in Google Drive.
     """
-    type = "google_drive_list_files"
+    identifier = "google_drive_list_files"
     display_name = "List Files in Google Drive"
 
     def schema(self) -> Dict[str, Any]:

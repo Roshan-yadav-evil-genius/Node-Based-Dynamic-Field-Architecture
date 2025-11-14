@@ -9,7 +9,7 @@ class GoogleDriveUploadNode(BaseNode):
     """
     Node for uploading files to Google Drive.
     """
-    type = "google_drive_upload"
+    identifier = "google_drive_upload"
     display_name = "Upload to Google Drive"
     icon = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5Wq8D9oJyZtbQzBPkm5e6YegJvzsL7HgJ8w&s"
 

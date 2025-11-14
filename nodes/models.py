@@ -8,7 +8,7 @@ class NodeInstance(models.Model):
     Each instance represents a configured node with its data.
     """
     name = models.CharField(max_length=255, help_text="User-friendly name for this node instance")
-    node_type = models.CharField(max_length=100, help_text="Type of node (e.g., 'location', 'bank')")
+    node_type = models.CharField(max_length=100, help_text="Node identifier (e.g., 'location', 'bank')")
     data = models.JSONField(default=dict, help_text="Field values stored as JSON")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1,7 +1,7 @@
 """
 Node Registry - Singleton pattern to register and retrieve node classes.
 """
-from typing import Dict, Type, Optional, List
+from typing import Dict, Type, Optional, List, Any
 import importlib
 from .base import BaseNode
 
@@ -9,7 +9,7 @@ from .base import BaseNode
 class NodeRegistry:
     """
     Central registry for all node types.
-    Nodes register themselves here and can be retrieved by type.
+    Nodes register themselves here and can be retrieved by identifier.
     """
     _instance: Optional['NodeRegistry'] = None
     _nodes: Dict[str, Type[BaseNode]] = {}
@@ -22,59 +22,80 @@ class NodeRegistry:
     def register(self, node_class: Type[BaseNode]):
         """
         Register a node class.
-        The node class must have a 'type' attribute.
+        The node class must have an 'identifier' attribute.
+        Raises ValueError if identifier is missing or already exists.
         """
-        if not hasattr(node_class, 'type') or not node_class.type:
-            raise ValueError(f"Node class {node_class.__name__} must have a 'type' attribute")
+        if not hasattr(node_class, 'identifier') or not node_class.identifier:
+            raise ValueError(f"Node class {node_class.__name__} must have an 'identifier' attribute")
         
-        self._nodes[node_class.type] = node_class
+        identifier = node_class.identifier
+        
+        # Validate uniqueness
+        if identifier in self._nodes:
+            existing_class = self._nodes[identifier]
+            raise ValueError(
+                f"Duplicate identifier '{identifier}' found. "
+                f"Both {node_class.__name__} and {existing_class.__name__} use the same identifier."
+            )
+        
+        self._nodes[identifier] = node_class
 
-    def get(self, node_type: str) -> Optional[BaseNode]:
+    def get(self, identifier: str) -> Optional[BaseNode]:
         """
-        Get an instance of a node by type.
-        Returns None if node type is not registered.
+        Get an instance of a node by identifier.
+        Returns None if node identifier is not registered.
         """
-        node_class = self._nodes.get(node_type)
+        node_class = self._nodes.get(identifier)
         if node_class:
             return node_class()
         return None
 
-    def list_types(self) -> List[Dict[str, str]]:
+    def list_types(self) -> List[Dict[str, Any]]:
         """
         List all registered node types.
-        Returns a list of dicts with 'type' and 'name' keys.
+        Returns a list of dicts with 'identifier', 'name', and optionally 'description' keys.
         Uses display_name if defined, otherwise falls back to class name.
         """
         result = []
-        for node_type, node_class in self._nodes.items():
+        for identifier, node_class in self._nodes.items():
             # Use display_name if defined, otherwise fall back to class name
             if hasattr(node_class, 'display_name') and node_class.display_name:
                 name = node_class.display_name
             else:
                 name = node_class.__name__
-            result.append({"type": node_type, "name": name})
+            
+            node_dict = {
+                "identifier": identifier,
+                "name": name
+            }
+            
+            # Include description if available
+            if hasattr(node_class, 'description') and node_class.description:
+                node_dict["description"] = node_class.description
+            
+            result.append(node_dict)
         return result
 
-    def is_registered(self, node_type: str) -> bool:
-        """Check if a node type is registered."""
-        return node_type in self._nodes
+    def is_registered(self, identifier: str) -> bool:
+        """Check if a node identifier is registered."""
+        return identifier in self._nodes
 
-    def get_icon(self, node_type: str) -> Optional[str]:
+    def get_icon(self, identifier: str) -> Optional[str]:
         """
-        Resolve icon for a node type using hierarchy:
+        Resolve icon for a node identifier using hierarchy:
         1. Node class icon attribute
         2. Group GROUP_ICON from group's __init__.py
         3. Default DEFAULT_ICON from nodes/nodes/__init__.py
         4. None
         
         Args:
-            node_type: The node type string
+            identifier: The node identifier string
             
         Returns:
             Icon file path/URL or None
         """
         # Get node class
-        node_class = self._nodes.get(node_type)
+        node_class = self._nodes.get(identifier)
         if not node_class:
             return None
         
@@ -86,7 +107,7 @@ class NodeRegistry:
         # Import directory_manager here to avoid circular imports
         from .directory_manager import directory_manager
         
-        folder_info = directory_manager.get_folder_for_node_type(node_type)
+        folder_info = directory_manager.get_folder_for_node_type(identifier)
         if folder_info:
             folder_name = folder_info[0]
             try:
@@ -111,6 +132,35 @@ class NodeRegistry:
         
         # 4. Return None if all fail
         return None
+
+    def validate_unique_identifiers(self) -> None:
+        """
+        Validate that all registered nodes have unique identifiers.
+        Raises ValueError if duplicates are found.
+        This should be called after all nodes are registered.
+        """
+        identifier_to_classes: Dict[str, List[str]] = {}
+        
+        for identifier, node_class in self._nodes.items():
+            if identifier not in identifier_to_classes:
+                identifier_to_classes[identifier] = []
+            identifier_to_classes[identifier].append(node_class.__name__)
+        
+        duplicates = {
+            identifier: classes 
+            for identifier, classes in identifier_to_classes.items() 
+            if len(classes) > 1
+        }
+        
+        if duplicates:
+            error_messages = []
+            for identifier, classes in duplicates.items():
+                error_messages.append(
+                    f"Identifier '{identifier}' is used by multiple classes: {', '.join(classes)}"
+                )
+            raise ValueError(
+                f"Duplicate node identifiers found:\n" + "\n".join(error_messages)
+            )
 
 
 # Global registry instance

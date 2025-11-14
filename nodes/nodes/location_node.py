@@ -11,7 +11,7 @@ class LocationNode(BaseNode):
     Location node with country and state fields.
     State depends on country selection.
     """
-    type = "location"
+    identifier = "location"
     display_name = "Location"
 
     # Mock data for demonstration

@@ -11,7 +11,7 @@ class BankNode(BaseNode):
     Bank verification node with multi-field dependency.
     BankInfo depends on AccountNumber, IFSC, and Expiry.
     """
-    type = "bankVerification"
+    identifier = "bankVerification"
     display_name = "Bank Verification"
 
     def schema(self) -> Dict[str, Any]:

@@ -62,7 +62,7 @@ def node_list(request):
                 return JsonResponse({"error": "name and node_type are required"}, status=400)
             
             if not node_registry.is_registered(node_type):
-                return JsonResponse({"error": f"Unknown node type: {node_type}"}, status=400)
+                return JsonResponse({"error": f"Unknown node identifier: {node_type}"}, status=400)
             
             node = NodeInstance.objects.create(
                 name=name,
@@ -165,7 +165,7 @@ def node_detail(request, node_id):
 
 @require_http_methods(["GET"])
 def node_types(request):
-    """List all available node types."""
+    """List all available node types with their identifiers and descriptions."""
     types = node_registry.list_types()
     return JsonResponse(types, safe=False)
 
@@ -180,7 +180,7 @@ def node_schema(request, node_id):
     """
     node = node_registry.get(node_id)
     if not node:
-        return JsonResponse({"error": f"Unknown node type: {node_id}"}, status=404)
+        return JsonResponse({"error": f"Unknown node identifier: {node_id}"}, status=404)
     
     schema = node.schema()
     # Add icon to schema response
@@ -202,7 +202,7 @@ def node_dependent(request, node_id):
     """
     node = node_registry.get(node_id)
     if not node:
-        return JsonResponse({"error": f"Unknown node type: {node_id}"}, status=404)
+        return JsonResponse({"error": f"Unknown node identifier: {node_id}"}, status=404)
     
     try:
         if request.method == "GET":

@@ -9,7 +9,7 @@ class GoogleSheetDeleteNode(BaseNode):
     """
     Node for deleting rows or entire sheets in Google Sheets.
     """
-    type = "google_sheet_delete"
+    identifier = "google_sheet_delete"
     display_name = "Delete from Google Sheet"
 
     def schema(self) -> Dict[str, Any]:

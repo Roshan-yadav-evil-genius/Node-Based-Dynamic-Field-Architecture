@@ -9,7 +9,7 @@ class GoogleDriveShareNode(BaseNode):
     """
     Node for sharing files/folders in Google Drive.
     """
-    type = "google_drive_share"
+    identifier = "google_drive_share"
     display_name = "Share Google Drive File"
 
     def schema(self) -> Dict[str, Any]:

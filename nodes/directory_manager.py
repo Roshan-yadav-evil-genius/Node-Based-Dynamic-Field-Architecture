@@ -60,8 +60,8 @@ class NodeDirectoryManager:
         
         structure = {
             "folders": {},
-            "node_to_folder": {},  # Maps node_type -> (folder_name, version)
-            "folder_to_nodes": {}   # Maps (folder_name, version) -> [node_types]
+            "node_to_folder": {},  # Maps node_identifier -> (folder_name, version)
+            "folder_to_nodes": {}   # Maps (folder_name, version) -> [node_identifiers]
         }
         
         if not self.nodes_base_path.exists():
@@ -104,7 +104,7 @@ class NodeDirectoryManager:
             "name": folder_name,
             "path": str(folder_path),
             "versions": [],
-            "nodes": {}  # Maps node_type -> version
+            "nodes": {}  # Maps node_identifier -> version
         }
         
         # Check for version subfolders
@@ -142,7 +142,7 @@ class NodeDirectoryManager:
             version: Version string for this path
             
         Returns:
-            Dictionary mapping node_type -> version
+            Dictionary mapping node_identifier -> version
         """
         nodes = {}
         
@@ -171,26 +171,26 @@ class NodeDirectoryManager:
                         for name, obj in inspect.getmembers(module, inspect.isclass):
                             if (issubclass(obj, BaseNode) and 
                                 obj != BaseNode and 
-                                hasattr(obj, 'type') and 
-                                obj.type):
-                                nodes[obj.type] = version
+                                hasattr(obj, 'identifier') and 
+                                obj.identifier):
+                                nodes[obj.identifier] = version
                 except (ImportError, AttributeError, TypeError, ValueError, Exception) as e:
                     # Skip modules that can't be imported or don't have valid nodes
                     continue
             
-            # Also match registered nodes by type prefix as fallback (e.g., "google_sheet_create" -> "google_sheet" folder)
+            # Also match registered nodes by identifier prefix as fallback (e.g., "google_sheet_create" -> "google_sheet" folder)
             # This helps catch nodes that might not have been imported yet
             # Only do this if we haven't found any nodes yet (to avoid overwriting version-specific nodes)
             if not nodes:
                 registered_types = node_registry.list_types()
                 for node_type_info in registered_types:
-                    node_type = node_type_info.get('type', '')
-                    # Check if node type starts with folder name (e.g., "google_sheet_create" -> "google_sheet")
+                    node_identifier = node_type_info.get('identifier', '')
+                    # Check if node identifier starts with folder name (e.g., "google_sheet_create" -> "google_sheet")
                     # OR if it's a gmail node in google_sheet folder (special case)
-                    if (node_type.startswith(folder_name + '_') or 
-                        node_type == folder_name or
-                        (folder_name == 'google_sheet' and node_type.startswith('gmail_'))):
-                        nodes[node_type] = version
+                    if (node_identifier.startswith(folder_name + '_') or 
+                        node_identifier == folder_name or
+                        (folder_name == 'google_sheet' and node_identifier.startswith('gmail_'))):
+                        nodes[node_identifier] = version
         
         except Exception as e:
             # If anything fails, return empty dict
@@ -248,33 +248,33 @@ class NodeDirectoryManager:
                     nodes.extend(node_list)
             return list(set(nodes))  # Remove duplicates
     
-    def get_folder_for_node_type(self, node_type: str) -> Optional[Tuple[str, str]]:
+    def get_folder_for_node_type(self, node_identifier: str) -> Optional[Tuple[str, str]]:
         """
-        Determine folder name and version for a given node type.
+        Determine folder name and version for a given node identifier.
         
         Args:
-            node_type: The node type string
+            node_identifier: The node identifier string
             
         Returns:
             Tuple of (folder_name, version) or None if not found
         """
         structure = self.scan_directory()
-        return structure["node_to_folder"].get(node_type)
+        return structure["node_to_folder"].get(node_identifier)
     
-    def get_node_instance(self, node_type: str, version: Optional[str] = None) -> Optional[BaseNode]:
+    def get_node_instance(self, node_identifier: str, version: Optional[str] = None) -> Optional[BaseNode]:
         """
         Get instance of node class. Delegates to registry.
         Note: Registry doesn't currently support versioning, so version parameter
         is for future use.
         
         Args:
-            node_type: The node type string
+            node_identifier: The node identifier string
             version: Optional version (not currently used)
             
         Returns:
             Node instance or None
         """
-        return node_registry.get(node_type)
+        return node_registry.get(node_identifier)
     
     def get_folder_structure(self) -> Dict[str, Any]:
         """

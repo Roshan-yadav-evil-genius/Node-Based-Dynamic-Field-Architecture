@@ -15,7 +15,8 @@ interface NodeTypeSelectorProps {
 interface NodeWithVersions {
   baseName: string;
   displayName: string;
-  versions: Array<{ version: string; nodeType: string; type: string }>;
+  description?: string;
+  versions: Array<{ version: string; nodeType: string; identifier: string }>;
 }
 
 export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorProps) {
@@ -47,13 +48,13 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
       await Promise.all(
         types.map(async (nodeType) => {
           try {
-            const schema = await nodeApi.getSchema(nodeType.type);
+            const schema = await nodeApi.getSchema(nodeType.identifier);
             if (schema.icon) {
-              iconMap[nodeType.type] = schema.icon;
+              iconMap[nodeType.identifier] = schema.icon;
             }
           } catch (err) {
             // Silently fail if schema can't be loaded
-            console.warn(`Failed to load schema for ${nodeType.type}:`, err);
+            console.warn(`Failed to load schema for ${nodeType.identifier}:`, err);
           }
         })
       );
@@ -99,7 +100,7 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
       
       folderInfo.nodes.forEach((nodeTypeStr) => {
         if (!nodeTypeStr) return;
-        const nodeType = nodeTypes.find(nt => nt && nt.type === nodeTypeStr);
+        const nodeType = nodeTypes.find(nt => nt && nt.identifier === nodeTypeStr);
         if (nodeType) {
           const baseName = getBaseName(nodeTypeStr);
           
@@ -109,6 +110,7 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
             nodeMap[baseName] = {
               baseName,
               displayName,
+              description: nodeType.description,
               versions: []
             };
           }
@@ -119,7 +121,7 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
           nodeMap[baseName].versions.push({
             version,
             nodeType: nodeTypeStr,
-            type: nodeType.type
+            identifier: nodeType.identifier
           });
         }
       });
@@ -148,30 +150,31 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
 
     // Add ungrouped nodes
     nodeTypes.forEach((nodeType) => {
-      if (!nodeType || !nodeType.type) return;
+      if (!nodeType || !nodeType.identifier) return;
       const isInFolder = Object.values(grouped).some(g => 
-        g.nodes && g.nodes.some(n => n.versions && n.versions.some(v => v.type === nodeType.type))
+        g.nodes && g.nodes.some(n => n.versions && n.versions.some(v => v.identifier === nodeType.identifier))
       );
       if (!isInFolder) {
         if (!grouped['Uncategorized']) {
           grouped['Uncategorized'] = { nodes: [], versions: ['0.1'] };
         }
-        const baseName = getBaseName(nodeType.type);
+        const baseName = getBaseName(nodeType.identifier);
         const existingNode = grouped['Uncategorized'].nodes.find(n => n.baseName === baseName);
         if (existingNode) {
           existingNode.versions.push({
             version: '0.1',
-            nodeType: nodeType.type,
-            type: nodeType.type
+            nodeType: nodeType.identifier,
+            identifier: nodeType.identifier
           });
         } else {
           grouped['Uncategorized'].nodes.push({
             baseName,
             displayName: nodeType.name,
+            description: nodeType.description,
             versions: [{
               version: '0.1',
-              nodeType: nodeType.type,
-              type: nodeType.type
+              nodeType: nodeType.identifier,
+              identifier: nodeType.identifier
             }]
           });
         }
@@ -224,7 +227,7 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
     if (!node || !node.versions || node.versions.length === 0) return '';
     const selectedVersion = selectedVersions[node.baseName] || node.versions[0]?.version || '0.1';
     const versionNode = node.versions.find(v => v && v.version === selectedVersion);
-    return versionNode?.nodeType || node.versions[0]?.nodeType || '';
+    return versionNode?.identifier || node.versions[0]?.identifier || '';
   };
 
   if (!open) return null;
@@ -452,9 +455,14 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
                                     <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>
                                       {node.displayName}
                                     </div>
-                                    <div style={{ fontSize: '12px', color: '#666' }}>
-                                      Type: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px' }}>{selectedNodeType}</code>
+                                    <div style={{ fontSize: '11px', color: '#888', marginBottom: '4px' }}>
+                                      identifier: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px', fontSize: '10px' }}>{selectedNodeType}</code>
                                     </div>
+                                    {node.description && (
+                                      <div style={{ fontSize: '12px', color: '#666', fontStyle: 'italic', marginTop: '4px' }}>
+                                        {node.description}
+                                      </div>
+                                    )}
                                   </div>
                                 </button>
                               </div>

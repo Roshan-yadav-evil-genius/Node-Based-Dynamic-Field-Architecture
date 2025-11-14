@@ -18,8 +18,9 @@ export interface Schema {
 }
 
 export interface NodeType {
-  type: string;
+  identifier: string;
   name: string;
+  description?: string;
 }
 
 export interface NodeInstance {

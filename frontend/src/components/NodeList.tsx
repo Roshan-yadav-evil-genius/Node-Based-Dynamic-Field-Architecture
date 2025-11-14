@@ -20,6 +20,7 @@ export function NodeList() {
   const [selectedNodeForVersion, setSelectedNodeForVersion] = useState<number | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [nodeIcons, setNodeIcons] = useState<Record<string, string>>({});
+  const [nodeDescriptions, setNodeDescriptions] = useState<Record<string, string>>({});
 
   useEffect(() => {
     loadNodes();
@@ -32,9 +33,18 @@ export function NodeList() {
       const nodeList = await nodeApi.getNodes();
       setNodes(nodeList);
       
-      // Load icons for all unique node types
+      // Load icons and descriptions for all unique node types
       const uniqueNodeTypes = Array.from(new Set(nodeList.map(n => n.node_type)));
       const iconMap: Record<string, string> = {};
+      const descriptionMap: Record<string, string> = {};
+      
+      // Get node types to get descriptions
+      const nodeTypesList = await nodeApi.getNodeTypes();
+      nodeTypesList.forEach((nt) => {
+        if (nt.description) {
+          descriptionMap[nt.identifier] = nt.description;
+        }
+      });
       
       await Promise.all(
         uniqueNodeTypes.map(async (nodeType) => {
@@ -51,6 +61,7 @@ export function NodeList() {
       );
       
       setNodeIcons(iconMap);
+      setNodeDescriptions(descriptionMap);
     } catch (err: any) {
       setError(err.message || 'Failed to load nodes');
       console.error('Error loading nodes:', err);
@@ -327,9 +338,14 @@ export function NodeList() {
                                     </span>
                                   )}
                                 </div>
-                                <div style={{ fontSize: '14px', color: '#666', marginBottom: '8px' }}>
-                                  <strong>Type:</strong> {node.node_type}
+                                <div style={{ fontSize: '12px', color: '#888', marginBottom: '4px' }}>
+                                  <strong>identifier:</strong> <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px', fontSize: '11px' }}>{node.node_type}</code>
                                 </div>
+                                {nodeDescriptions[node.node_type] && (
+                                  <div style={{ fontSize: '12px', color: '#666', fontStyle: 'italic', marginBottom: '8px' }}>
+                                    {nodeDescriptions[node.node_type]}
+                                  </div>
+                                )}
                                 <div style={{ fontSize: '12px', color: '#999', marginBottom: '12px' }}>
                                   Created: {new Date(node.created_at).toLocaleString()}
                                 </div>
