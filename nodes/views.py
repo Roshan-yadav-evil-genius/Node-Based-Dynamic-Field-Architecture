@@ -227,10 +227,24 @@ def node_dependent(request, node_id):
 
 @require_http_methods(["GET"])
 def folders_list(request):
-    """List all group folders with their versions."""
+    """List all group folders with their versions and node-to-version mapping."""
     try:
         structure = directory_manager.get_folder_structure()
-        return JsonResponse(structure)
+        scan_structure = directory_manager.scan_directory()
+        
+        # Add node-to-version mapping to each folder
+        result = {}
+        for folder_name, folder_info in structure.items():
+            result[folder_name] = {
+                **folder_info,
+                "node_versions": {}  # Maps node_type -> version
+            }
+            # Get node-to-version mapping from scan structure
+            for node_type, (fname, version) in scan_structure.get("node_to_folder", {}).items():
+                if fname == folder_name:
+                    result[folder_name]["node_versions"][node_type] = version
+        
+        return JsonResponse(result)
     except Exception as e:
         return JsonResponse({"error": str(e)}, status=500)
 

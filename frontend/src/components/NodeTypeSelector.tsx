@@ -12,12 +12,19 @@ interface NodeTypeSelectorProps {
   onSelect: (nodeType: string) => void;
 }
 
+interface NodeWithVersions {
+  baseName: string;
+  displayName: string;
+  versions: Array<{ version: string; nodeType: string; type: string }>;
+}
+
 export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorProps) {
   const [nodeTypes, setNodeTypes] = useState<NodeType[]>([]);
   const [folders, setFolders] = useState<FolderStructure>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [selectedVersions, setSelectedVersions] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open) {
@@ -51,38 +58,125 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
     }
   };
 
-  // Group node types by folder
+  // Group node types by folder and organize by versions
   const groupedNodeTypes = useMemo(() => {
-    const grouped: Record<string, { nodeTypes: NodeType[]; version: string }> = {};
+    const grouped: Record<string, { nodes: NodeWithVersions[]; versions: string[] }> = {};
     
+    if (!folders || Object.keys(folders).length === 0 || !nodeTypes || nodeTypes.length === 0) {
+      return grouped;
+    }
+    
+    // Helper to extract base name from node type (e.g., "gmail_send_v1" -> "gmail_send")
+    const getBaseName = (nodeType: string): string => {
+      // Remove version suffixes like _v1, _v1_1, etc.
+      return nodeType.replace(/_v\d+(?:_\d+)?$/, '');
+    };
+
     // First, group by folder from folder structure
     Object.entries(folders).forEach(([folderName, folderInfo]) => {
+      if (!folderInfo || !folderInfo.nodes) return;
+      const nodeMap: Record<string, NodeWithVersions> = {};
+      
       folderInfo.nodes.forEach((nodeTypeStr) => {
-        const nodeType = nodeTypes.find(nt => nt.type === nodeTypeStr);
+        if (!nodeTypeStr) return;
+        const nodeType = nodeTypes.find(nt => nt && nt.type === nodeTypeStr);
         if (nodeType) {
-          if (!grouped[folderName]) {
-            grouped[folderName] = { nodeTypes: [], version: folderInfo.versions[0] || '0.1' };
+          const baseName = getBaseName(nodeTypeStr);
+          
+          if (!nodeMap[baseName]) {
+            // Find the display name (use the first version's name, removing version suffix)
+            const displayName = nodeType.name.replace(/\s+v\d+.*$/i, '').trim();
+            nodeMap[baseName] = {
+              baseName,
+              displayName,
+              versions: []
+            };
           }
-          grouped[folderName].nodeTypes.push(nodeType);
+          
+          // Find version for this node type from node_versions mapping
+          const version = folderInfo.node_versions?.[nodeTypeStr] || folderInfo.versions[0] || '0.1';
+          
+          nodeMap[baseName].versions.push({
+            version,
+            nodeType: nodeTypeStr,
+            type: nodeType.type
+          });
         }
       });
+
+      // Sort versions
+      Object.values(nodeMap).forEach(node => {
+        node.versions.sort((a, b) => {
+          const aParts = a.version.split('.').map(Number);
+          const bParts = b.version.split('.').map(Number);
+          for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
+            const aVal = aParts[i] || 0;
+            const bVal = bParts[i] || 0;
+            if (aVal !== bVal) return bVal - aVal; // Descending (newest first)
+          }
+          return 0;
+        });
+      });
+
+      if (Object.keys(nodeMap).length > 0) {
+        grouped[folderName] = {
+          nodes: Object.values(nodeMap),
+          versions: folderInfo.versions
+        };
+      }
     });
 
     // Add ungrouped nodes
     nodeTypes.forEach((nodeType) => {
+      if (!nodeType || !nodeType.type) return;
       const isInFolder = Object.values(grouped).some(g => 
-        g.nodeTypes.some(nt => nt.type === nodeType.type)
+        g.nodes && g.nodes.some(n => n.versions && n.versions.some(v => v.type === nodeType.type))
       );
       if (!isInFolder) {
         if (!grouped['Uncategorized']) {
-          grouped['Uncategorized'] = { nodeTypes: [], version: '0.1' };
+          grouped['Uncategorized'] = { nodes: [], versions: ['0.1'] };
         }
-        grouped['Uncategorized'].nodeTypes.push(nodeType);
+        const baseName = getBaseName(nodeType.type);
+        const existingNode = grouped['Uncategorized'].nodes.find(n => n.baseName === baseName);
+        if (existingNode) {
+          existingNode.versions.push({
+            version: '0.1',
+            nodeType: nodeType.type,
+            type: nodeType.type
+          });
+        } else {
+          grouped['Uncategorized'].nodes.push({
+            baseName,
+            displayName: nodeType.name,
+            versions: [{
+              version: '0.1',
+              nodeType: nodeType.type,
+              type: nodeType.type
+            }]
+          });
+        }
       }
     });
 
     return grouped;
   }, [nodeTypes, folders]);
+
+  // Set default selected versions when nodes are loaded
+  useEffect(() => {
+    const newSelectedVersions: Record<string, string> = {};
+    Object.values(groupedNodeTypes).forEach(folderData => {
+      folderData.nodes.forEach(node => {
+        if (node.versions.length > 0 && !selectedVersions[node.baseName]) {
+          // Default to newest version
+          newSelectedVersions[node.baseName] = node.versions[0]?.version || '0.1';
+        }
+      });
+    });
+    if (Object.keys(newSelectedVersions).length > 0) {
+      setSelectedVersions(prev => ({ ...prev, ...newSelectedVersions }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupedNodeTypes]);
 
   const toggleFolder = (folderName: string) => {
     const newExpanded = new Set(expandedFolders);
@@ -97,6 +191,20 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
   const handleSelect = (nodeType: string) => {
     onSelect(nodeType);
     onClose();
+  };
+
+  const handleVersionChange = (baseName: string, version: string) => {
+    setSelectedVersions(prev => ({
+      ...prev,
+      [baseName]: version
+    }));
+  };
+
+  const getSelectedNodeType = (node: NodeWithVersions): string => {
+    if (!node || !node.versions || node.versions.length === 0) return '';
+    const selectedVersion = selectedVersions[node.baseName] || node.versions[0]?.version || '0.1';
+    const versionNode = node.versions.find(v => v && v.version === selectedVersion);
+    return versionNode?.nodeType || node.versions[0]?.nodeType || '';
   };
 
   if (!open) return null;
@@ -158,8 +266,10 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {Object.entries(groupedNodeTypes)
               .sort(([a], [b]) => a.localeCompare(b))
-              .map(([folderName, { nodeTypes: folderNodeTypes, version }]) => {
+              .map(([folderName, folderData]) => {
+                if (!folderData || !folderData.nodes) return null;
                 const isExpanded = expandedFolders.has(folderName);
+                const folderNodeTypes = folderData;
 
                 return (
                   <div
@@ -193,22 +303,8 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span style={{ fontSize: '16px' }}>📁</span>
                         <span style={{ fontWeight: '600', fontSize: '16px' }}>{folderName}</span>
-                        {version && (
-                          <span
-                            style={{
-                              padding: '2px 8px',
-                              backgroundColor: '#0056b3',
-                              color: 'white',
-                              borderRadius: '10px',
-                              fontSize: '11px',
-                              fontWeight: '600',
-                            }}
-                          >
-                            v{version}
-                          </span>
-                        )}
                         <span style={{ fontSize: '12px', color: '#666' }}>
-                          ({folderNodeTypes.length} node{folderNodeTypes.length !== 1 ? 's' : ''})
+                          ({folderNodeTypes.nodes.length} node{folderNodeTypes.nodes.length !== 1 ? 's' : ''})
                         </span>
                       </div>
                       <div
@@ -224,41 +320,104 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
                     </div>
 
                     {/* Folder Content - Node Types */}
-                    {isExpanded && (
+                    {isExpanded && folderNodeTypes.nodes && (
                       <div style={{ padding: '12px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {folderNodeTypes.map((type) => (
-                            <button
-                              key={type.type}
-                              onClick={() => handleSelect(type.type)}
-                              style={{
-                                padding: '12px 16px',
-                                border: '1px solid #e0e0e0',
-                                borderRadius: '6px',
-                                backgroundColor: '#fafafa',
-                                textAlign: 'left',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                              }}
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor = '#f0f0f0';
-                                e.currentTarget.style.borderColor = '#007bff';
-                                e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 123, 255, 0.2)';
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor = '#fafafa';
-                                e.currentTarget.style.borderColor = '#e0e0e0';
-                                e.currentTarget.style.boxShadow = 'none';
-                              }}
-                            >
-                              <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>
-                                {type.name}
+                          {folderNodeTypes.nodes.map((node) => {
+                            if (!node || !node.versions || node.versions.length === 0) return null;
+                            const hasMultipleVersions = node.versions.length > 1;
+                            const selectedVersion = selectedVersions[node.baseName] || node.versions[0]?.version || '0.1';
+                            const selectedNodeType = getSelectedNodeType(node);
+                            if (!selectedNodeType) return null;
+
+                            return (
+                              <div
+                                key={node.baseName}
+                                style={{
+                                  padding: '12px 16px',
+                                  border: '1px solid #e0e0e0',
+                                  borderRadius: '6px',
+                                  backgroundColor: '#fafafa',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '12px',
+                                }}
+                              >
+                                {/* Version Selector */}
+                                {hasMultipleVersions ? (
+                                  <select
+                                    value={selectedVersion}
+                                    onChange={(e) => handleVersionChange(node.baseName, e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{
+                                      padding: '4px 8px',
+                                      border: '1px solid #ccc',
+                                      borderRadius: '4px',
+                                      backgroundColor: 'white',
+                                      fontSize: '12px',
+                                      fontWeight: '600',
+                                      color: '#0056b3',
+                                      cursor: 'pointer',
+                                      minWidth: '60px',
+                                    }}
+                                  >
+                                    {node.versions.map(v => (
+                                      <option key={v.version} value={v.version}>
+                                        v{v.version}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <span
+                                    style={{
+                                      padding: '4px 8px',
+                                      backgroundColor: '#e7f3ff',
+                                      color: '#0056b3',
+                                      borderRadius: '4px',
+                                      fontSize: '12px',
+                                      fontWeight: '600',
+                                      minWidth: '60px',
+                                      textAlign: 'center',
+                                    }}
+                                  >
+                                    v{selectedVersion}
+                                  </span>
+                                )}
+
+                                {/* Node Info */}
+                                <button
+                                  onClick={() => handleSelect(selectedNodeType)}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px 12px',
+                                    border: '1px solid #e0e0e0',
+                                    borderRadius: '6px',
+                                    backgroundColor: '#fafafa',
+                                    textAlign: 'left',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#f0f0f0';
+                                    e.currentTarget.style.borderColor = '#007bff';
+                                    e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 123, 255, 0.2)';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#fafafa';
+                                    e.currentTarget.style.borderColor = '#e0e0e0';
+                                    e.currentTarget.style.boxShadow = 'none';
+                                  }}
+                                >
+                                  <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>
+                                    {node.displayName}
+                                  </div>
+                                  <div style={{ fontSize: '12px', color: '#666' }}>
+                                    Type: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px' }}>{selectedNodeType}</code>
+                                  </div>
+                                </button>
                               </div>
-                              <div style={{ fontSize: '12px', color: '#666' }}>
-                                Type: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px' }}>{type.type}</code>
-                              </div>
-                            </button>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}

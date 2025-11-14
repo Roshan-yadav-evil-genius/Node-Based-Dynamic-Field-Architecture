@@ -155,25 +155,17 @@ class NodeDirectoryManager:
                 if py_file.name.startswith('_'):
                     continue
                 
-                # Build relative path from nodes directory
+                # For version folders, use importlib.util to load modules directly
+                # (Python can't import from numeric folder names like "1.0" or "1.1")
                 try:
-                    rel_path = py_file.relative_to(nodes_dir)
-                    # Convert path to module path: nodes/nodes/google_sheet/create_node.py -> nodes.nodes.google_sheet.create_node
-                    module_parts = list(rel_path.parts)
-                    if module_parts[0] == 'nodes':
-                        module_parts = module_parts[1:]  # Remove 'nodes' prefix
-                    
-                    # Remove .py extension and build module path
-                    module_name = py_file.stem
-                    if len(module_parts) > 1:
-                        base_module = '.'.join(module_parts[:-1])
-                        full_module_path = f"nodes.{base_module}.{module_name}"
-                    else:
-                        full_module_path = f"nodes.{module_name}"
-                    
-                    try:
-                        # Import the module
-                        module = importlib.import_module(full_module_path)
+                    # Use importlib.util for direct file loading (works with numeric folder names)
+                    spec = importlib.util.spec_from_file_location(
+                        f"nodes.nodes.{folder_name}.v{version.replace('.', '_')}.{py_file.stem}",
+                        py_file
+                    )
+                    if spec and spec.loader:
+                        module = importlib.util.module_from_spec(spec)
+                        spec.loader.exec_module(module)
                         
                         # Find node classes
                         for name, obj in inspect.getmembers(module, inspect.isclass):
@@ -182,24 +174,22 @@ class NodeDirectoryManager:
                                 hasattr(obj, 'type') and 
                                 obj.type):
                                 nodes[obj.type] = version
-                    except (ImportError, AttributeError, TypeError, ValueError) as e:
-                        # Skip modules that can't be imported or don't have valid nodes
-                        continue
-                except ValueError:
-                    # Path not relative to nodes_dir, skip
+                except (ImportError, AttributeError, TypeError, ValueError, Exception) as e:
+                    # Skip modules that can't be imported or don't have valid nodes
                     continue
             
             # Also match registered nodes by type prefix as fallback (e.g., "google_sheet_create" -> "google_sheet" folder)
             # This helps catch nodes that might not have been imported yet
-            registered_types = node_registry.list_types()
-            for node_type_info in registered_types:
-                node_type = node_type_info.get('type', '')
-                # Check if node type starts with folder name (e.g., "google_sheet_create" -> "google_sheet")
-                # OR if it's a gmail node in google_sheet folder (special case)
-                if (node_type.startswith(folder_name + '_') or 
-                    node_type == folder_name or
-                    (folder_name == 'google_sheet' and node_type.startswith('gmail_'))):
-                    if node_type not in nodes:  # Don't overwrite if already found
+            # Only do this if we haven't found any nodes yet (to avoid overwriting version-specific nodes)
+            if not nodes:
+                registered_types = node_registry.list_types()
+                for node_type_info in registered_types:
+                    node_type = node_type_info.get('type', '')
+                    # Check if node type starts with folder name (e.g., "google_sheet_create" -> "google_sheet")
+                    # OR if it's a gmail node in google_sheet folder (special case)
+                    if (node_type.startswith(folder_name + '_') or 
+                        node_type == folder_name or
+                        (folder_name == 'google_sheet' and node_type.startswith('gmail_'))):
                         nodes[node_type] = version
         
         except Exception as e:

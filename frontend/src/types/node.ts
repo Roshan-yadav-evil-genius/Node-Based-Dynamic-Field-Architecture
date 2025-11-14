@@ -37,6 +37,7 @@ export interface FolderInfo {
   versions: string[];
   node_count: number;
   nodes: string[];
+  node_versions?: Record<string, string>;  // Maps node_type -> version
 }
 
 export interface FolderStructure {
