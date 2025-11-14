@@ -6,6 +6,12 @@ from .location_node import LocationNode
 from .bank_node import BankNode
 from ..registry import node_registry
 
+# Import Google Sheet nodes (they register themselves)
+try:
+    from . import google_sheet  # noqa
+except ImportError:
+    pass  # Google Sheet nodes may not exist yet
+
 # Register all nodes
 node_registry.register(LocationNode)
 node_registry.register(BankNode)
