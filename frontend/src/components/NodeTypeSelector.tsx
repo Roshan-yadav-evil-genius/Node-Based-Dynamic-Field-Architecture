@@ -25,6 +25,7 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
   const [error, setError] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [selectedVersions, setSelectedVersions] = useState<Record<string, string>>({});
+  const [nodeIcons, setNodeIcons] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open) {
@@ -39,6 +40,25 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
       setError(null);
       const types = await nodeApi.getNodeTypes();
       setNodeTypes(types);
+      
+      // Load icons for all node types
+      const iconMap: Record<string, string> = {};
+      
+      await Promise.all(
+        types.map(async (nodeType) => {
+          try {
+            const schema = await nodeApi.getSchema(nodeType.type);
+            if (schema.icon) {
+              iconMap[nodeType.type] = schema.icon;
+            }
+          } catch (err) {
+            // Silently fail if schema can't be loaded
+            console.warn(`Failed to load schema for ${nodeType.type}:`, err);
+          }
+        })
+      );
+      
+      setNodeIcons(iconMap);
     } catch (err: any) {
       setError(err.message || 'Failed to load node types');
       console.error('Error loading node types:', err);
@@ -396,6 +416,9 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
                                     textAlign: 'left',
                                     cursor: 'pointer',
                                     transition: 'all 0.2s',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '12px',
                                   }}
                                   onMouseEnter={(e) => {
                                     e.currentTarget.style.backgroundColor = '#f0f0f0';
@@ -408,11 +431,30 @@ export function NodeTypeSelector({ open, onClose, onSelect }: NodeTypeSelectorPr
                                     e.currentTarget.style.boxShadow = 'none';
                                   }}
                                 >
-                                  <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>
-                                    {node.displayName}
-                                  </div>
-                                  <div style={{ fontSize: '12px', color: '#666' }}>
-                                    Type: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px' }}>{selectedNodeType}</code>
+                                  {nodeIcons[selectedNodeType] && (
+                                    <img
+                                      src={nodeIcons[selectedNodeType]}
+                                      alt={`${selectedNodeType} icon`}
+                                      style={{
+                                        width: '28px',
+                                        height: '28px',
+                                        objectFit: 'contain',
+                                        borderRadius: '4px',
+                                        flexShrink: 0,
+                                      }}
+                                      onError={(e) => {
+                                        // Hide icon if it fails to load
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                    />
+                                  )}
+                                  <div style={{ flex: 1 }}>
+                                    <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>
+                                      {node.displayName}
+                                    </div>
+                                    <div style={{ fontSize: '12px', color: '#666' }}>
+                                      Type: <code style={{ backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '3px' }}>{selectedNodeType}</code>
+                                    </div>
                                   </div>
                                 </button>
                               </div>

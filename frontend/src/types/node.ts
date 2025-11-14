@@ -14,6 +14,7 @@ export interface Field {
 
 export interface Schema {
   fields: Field[];
+  icon?: string;  // Optional icon URL/path for the node
 }
 
 export interface NodeType {

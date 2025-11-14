@@ -183,6 +183,11 @@ def node_schema(request, node_id):
         return JsonResponse({"error": f"Unknown node type: {node_id}"}, status=404)
     
     schema = node.schema()
+    # Add icon to schema response
+    icon = node_registry.get_icon(node_id)
+    if icon:
+        schema["icon"] = icon
+    
     return JsonResponse(schema)
 
 

@@ -14,6 +14,7 @@ class BaseNode(ABC):
     - get_dependent_options(): computes dependent field values
     """
     type: str = ""
+    icon: Optional[str] = None  # Optional icon file path/URL for this node
 
     @abstractmethod
     def schema(self) -> Dict[str, Any]:

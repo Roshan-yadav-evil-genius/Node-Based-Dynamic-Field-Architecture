@@ -19,6 +19,7 @@ export function NodeList() {
   const [editingNode, setEditingNode] = useState<NodeInstance | null>(null);
   const [selectedNodeForVersion, setSelectedNodeForVersion] = useState<number | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [nodeIcons, setNodeIcons] = useState<Record<string, string>>({});
 
   useEffect(() => {
     loadNodes();
@@ -30,6 +31,26 @@ export function NodeList() {
       setError(null);
       const nodeList = await nodeApi.getNodes();
       setNodes(nodeList);
+      
+      // Load icons for all unique node types
+      const uniqueNodeTypes = Array.from(new Set(nodeList.map(n => n.node_type)));
+      const iconMap: Record<string, string> = {};
+      
+      await Promise.all(
+        uniqueNodeTypes.map(async (nodeType) => {
+          try {
+            const schema = await nodeApi.getSchema(nodeType);
+            if (schema.icon) {
+              iconMap[nodeType] = schema.icon;
+            }
+          } catch (err) {
+            // Silently fail if schema can't be loaded
+            console.warn(`Failed to load schema for ${nodeType}:`, err);
+          }
+        })
+      );
+      
+      setNodeIcons(iconMap);
     } catch (err: any) {
       setError(err.message || 'Failed to load nodes');
       console.error('Error loading nodes:', err);
@@ -272,6 +293,22 @@ export function NodeList() {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
+                                  {nodeIcons[node.node_type] && (
+                                    <img
+                                      src={nodeIcons[node.node_type]}
+                                      alt={`${node.node_type} icon`}
+                                      style={{
+                                        width: '32px',
+                                        height: '32px',
+                                        objectFit: 'contain',
+                                        borderRadius: '4px',
+                                      }}
+                                      onError={(e) => {
+                                        // Hide icon if it fails to load
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                    />
+                                  )}
                                   <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
                                     {node.name}
                                   </h3>

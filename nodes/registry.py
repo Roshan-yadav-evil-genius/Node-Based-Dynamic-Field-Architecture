@@ -2,6 +2,7 @@
 Node Registry - Singleton pattern to register and retrieve node classes.
 """
 from typing import Dict, Type, Optional, List
+import importlib
 from .base import BaseNode
 
 
@@ -51,6 +52,56 @@ class NodeRegistry:
     def is_registered(self, node_type: str) -> bool:
         """Check if a node type is registered."""
         return node_type in self._nodes
+
+    def get_icon(self, node_type: str) -> Optional[str]:
+        """
+        Resolve icon for a node type using hierarchy:
+        1. Node class icon attribute
+        2. Group GROUP_ICON from group's __init__.py
+        3. Default DEFAULT_ICON from nodes/nodes/__init__.py
+        4. None
+        
+        Args:
+            node_type: The node type string
+            
+        Returns:
+            Icon file path/URL or None
+        """
+        # Get node class
+        node_class = self._nodes.get(node_type)
+        if not node_class:
+            return None
+        
+        # 1. Check node class icon attribute
+        if hasattr(node_class, 'icon') and node_class.icon:
+            return node_class.icon
+        
+        # 2. Try to get group icon
+        # Import directory_manager here to avoid circular imports
+        from .directory_manager import directory_manager
+        
+        folder_info = directory_manager.get_folder_for_node_type(node_type)
+        if folder_info:
+            folder_name = folder_info[0]
+            try:
+                # Try to import the group's __init__.py module
+                module_name = f"nodes.nodes.{folder_name}"
+                group_module = importlib.import_module(module_name)
+                if hasattr(group_module, 'GROUP_ICON') and group_module.GROUP_ICON:
+                    return group_module.GROUP_ICON
+            except (ImportError, AttributeError):
+                pass
+        
+        # 3. Fall back to default icon
+        try:
+            from nodes.nodes import DEFAULT_ICON
+            if DEFAULT_ICON:
+                return DEFAULT_ICON
+        except (ImportError, AttributeError):
+            pass
+        
+        # 4. Return None if all fail
+        return None
 
 
 # Global registry instance
