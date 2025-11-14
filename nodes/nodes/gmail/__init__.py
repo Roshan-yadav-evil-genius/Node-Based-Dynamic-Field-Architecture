@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 # Group icon for Gmail nodes (file path/URL)
-GROUP_ICON = "/icons/gmail.svg"
+# Not set - will use default icon from nodes/nodes/__init__.py
+# GROUP_ICON = None
 
 # Get the gmail directory path
 gmail_dir = Path(__file__).parent

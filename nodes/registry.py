@@ -87,8 +87,11 @@ class NodeRegistry:
                 # Try to import the group's __init__.py module
                 module_name = f"nodes.nodes.{folder_name}"
                 group_module = importlib.import_module(module_name)
-                if hasattr(group_module, 'GROUP_ICON') and group_module.GROUP_ICON:
-                    return group_module.GROUP_ICON
+                # Check if GROUP_ICON exists and has a non-empty value
+                if hasattr(group_module, 'GROUP_ICON'):
+                    group_icon = getattr(group_module, 'GROUP_ICON', None)
+                    if group_icon and str(group_icon).strip():
+                        return group_icon
             except (ImportError, AttributeError):
                 pass
         
