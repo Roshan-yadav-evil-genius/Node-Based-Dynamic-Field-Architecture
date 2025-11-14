@@ -12,6 +12,12 @@ try:
 except ImportError:
     pass  # Google Sheet nodes may not exist yet
 
+# Import Google Drive nodes (they register themselves)
+try:
+    from . import google_drive  # noqa
+except ImportError:
+    pass  # Google Drive nodes may not exist yet
+
 # Register all nodes
 node_registry.register(LocationNode)
 node_registry.register(BankNode)

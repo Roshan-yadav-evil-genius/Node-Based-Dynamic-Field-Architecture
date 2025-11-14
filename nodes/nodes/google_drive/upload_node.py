@@ -1,0 +1,43 @@
+"""
+Google Drive Upload Node - Uploads files to Google Drive.
+"""
+from typing import Dict, Any, Optional
+from ...base import BaseNode
+
+
+class GoogleDriveUploadNode(BaseNode):
+    """
+    Node for uploading files to Google Drive.
+    """
+    type = "google_drive_upload"
+
+    def schema(self) -> Dict[str, Any]:
+        return {
+            "fields": [
+                {
+                    "name": "file_path",
+                    "type": "text",
+                    "label": "File Path",
+                    "required": True,
+                    "placeholder": "Local file path to upload"
+                },
+                {
+                    "name": "folder_id",
+                    "type": "text",
+                    "label": "Folder ID",
+                    "required": False,
+                    "placeholder": "Optional: Google Drive folder ID"
+                },
+                {
+                    "name": "file_name",
+                    "type": "text",
+                    "label": "File Name",
+                    "required": False,
+                    "placeholder": "Optional: Custom file name in Drive"
+                }
+            ]
+        }
+
+    def get_dependent_options(self, field: str, values: Dict[str, Any]) -> Optional[Any]:
+        return None
+
